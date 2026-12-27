@@ -1,0 +1,11 @@
+{
+  "name": "新興産業 部品管理アプリ",
+  "short_name": "部品管理",
+  "description": "新興産業株式会社の倉庫・工場向け部品検索・棚位置確認・入出庫登録アプリ",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f4f6f9",
+  "theme_color": "#1d4ed8",
+  "lang": "ja"
+}
