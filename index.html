@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#1d4ed8" />
+  <title>新興産業 部品管理アプリ</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- ヘッダー -->
+    <header class="app-header">
+      <div class="header-left">
+        <button id="btn-back" class="icon-btn hidden" aria-label="戻る">戻る</button>
+        <div>
+          <h1 id="header-title" class="header-title">新興産業 部品管理</h1>
+          <div class="header-sub">
+            <span id="sync-badge" class="status-pill status-ok">同期済み</span>
+            <span id="mode-badge" class="mode-pill">デモモード</span>
+          </div>
+        </div>
+      </div>
+      <div class="header-right">
+        <button id="btn-staff-chip" class="staff-chip" aria-label="担当者切り替え">担当: 佐藤</button>
+        <button id="btn-open-settings" class="icon-btn" aria-label="設定">設定</button>
+      </div>
+    </header>
+
+    <!-- メインコンテンツ -->
+    <main class="app-main">
+      <!-- (1) ホーム／ダッシュボード -->
+      <section id="view-home" class="view active">
+        <button id="home-alert-banner" class="alert-banner hidden">
+          <div>
+            <strong>発注点以下の部品があります</strong>
+            <div class="alert-banner-sub">タップして要発注リストを確認</div>
+          </div>
+          <span id="home-alert-count" class="alert-count-badge">0</span>
+        </button>
+
+        <div class="hero-actions">
+          <button class="hero-btn hero-scan" data-nav="scan">
+            <span class="hero-label">カメラでスキャン</span>
+            <span class="hero-desc">QR / バーコード / 棚ラベル</span>
+          </button>
+          <button class="hero-btn hero-voice" id="btn-home-voice">
+            <span class="hero-label">音声で検索・登録</span>
+            <span class="hero-desc">例「SK-A001を20個 出庫」</span>
+          </button>
+          <button class="hero-btn hero-search" data-nav="search">
+            <span class="hero-label">部品を探す</span>
+            <span class="hero-desc">キーワード・ゾーン・保管区分</span>
+          </button>
+        </div>
+
+        <div class="quick-links-row">
+          <button class="sub-action-btn" data-nav="alerts">アラート・履歴</button>
+          <button class="sub-action-btn" id="btn-home-new-part">新規部品登録</button>
+        </div>
+
+        <section class="panel">
+          <div class="panel-header">
+            <h2>直近の入出庫履歴（最新5件）</h2>
+            <button class="text-link" data-nav="alerts" data-tab="logs">すべて見る</button>
+          </div>
+          <div id="home-recent-logs" class="card-list"></div>
+        </section>
+      </section>
+
+      <!-- (2) カメラ読み取り画面 -->
+      <section id="view-scan" class="view view-scan">
+        <div class="scan-stage">
+          <video id="scan-video" autoplay playsinline muted></video>
+          <div class="scan-frame-wrap">
+            <div class="scan-frame"></div>
+            <p id="scan-status-text" class="scan-status-text">QRコードまたはバーコードを枠内に合わせてください</p>
+          </div>
+
+          <div class="scan-top-bar">
+            <button id="btn-scan-close" class="scan-ctrl-btn">閉じる</button>
+            <div class="scan-mode-toggle">
+              <button id="btn-mode-single" class="toggle-chip active">単発</button>
+              <button id="btn-mode-batch" class="toggle-chip">連続</button>
+            </div>
+            <button id="btn-scan-torch" class="scan-ctrl-btn">ライト</button>
+          </div>
+
+          <div class="scan-bottom-bar">
+            <div id="scan-batch-summary" class="batch-summary hidden">
+              <span>読取済み: <strong id="scan-batch-count">0</strong> 件</span>
+              <button id="btn-open-batch-tx" class="btn-primary btn-sm">リスト確認・登録</button>
+            </div>
+            <div class="scan-fallback-row">
+              <button id="btn-scan-manual" class="scan-overlay-btn">コードを手入力</button>
+              <button id="btn-scan-voice" class="scan-overlay-btn">音声入力</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel mt-12">
+          <div class="panel-header">
+            <h2>テスト用・ワンタップ疑似スキャン</h2>
+          </div>
+          <div class="chip-row">
+            <button class="chip" data-sim-scan="SK-A001">SK-A001</button>
+            <button class="chip" data-sim-scan="SK-B001">SK-B001</button>
+            <button class="chip" data-sim-scan="SK-C002">SK-C002</button>
+            <button class="chip" data-sim-scan="A-01-1">棚 A-01-1</button>
+            <button class="chip" data-sim-scan="SK-Z999">未登録テスト</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- (3) 部品検索・一覧画面 -->
+      <section id="view-search" class="view">
+        <div class="search-bar-sticky">
+          <div class="search-input-wrap">
+            <input id="search-input" type="search" placeholder="識別コード・品名・棚番号で検索" autocomplete="off" />
+            <button id="btn-search-voice" class="inline-icon-btn" aria-label="音声検索">音声</button>
+            <button id="btn-search-scan" class="inline-icon-btn" aria-label="カメラ検索">スキャン</button>
+          </div>
+
+          <div class="filter-scroll" id="zone-filters">
+            <button class="filter-chip active" data-zone="">全ゾーン</button>
+            <button class="filter-chip" data-zone="A">A 締結</button>
+            <button class="filter-chip" data-zone="B">B 軸受</button>
+            <button class="filter-chip" data-zone="C">C 電装</button>
+            <button class="filter-chip" data-zone="D">D 樹脂</button>
+            <button class="filter-chip" data-zone="E">E 配管</button>
+          </div>
+
+          <div class="filter-scroll" id="storage-filters">
+            <button class="filter-chip chip-danger" id="btn-filter-low-stock">発注点以下のみ</button>
+            <button class="filter-chip active" data-storage="">全保管区分</button>
+            <button class="filter-chip" data-storage="重量物・下段">重量物・下段</button>
+            <button class="filter-chip" data-storage="標準">標準</button>
+            <button class="filter-chip" data-storage="軽量">軽量</button>
+            <button class="filter-chip" data-storage="軽量小物・上段">軽量小物・上段</button>
+          </div>
+        </div>
+
+        <div class="list-meta">
+          <span id="search-count">0件</span>
+          <button id="btn-search-clear" class="text-link">条件クリア</button>
+        </div>
+
+        <div id="search-results" class="card-list"></div>
+      </section>
+
+      <!-- (4) 部品詳細画面 -->
+      <section id="view-detail" class="view">
+        <div id="detail-content"></div>
+        <div class="detail-footer">
+          <button id="btn-detail-in" class="btn-in">入庫登録</button>
+          <button id="btn-detail-out" class="btn-out">出庫登録</button>
+        </div>
+      </section>
+
+      <!-- (5) 入出庫登録画面（単発・連続一括） -->
+      <section id="view-tx" class="view">
+        <div id="tx-single-panel">
+          <div id="tx-part-summary" class="tx-part-card"></div>
+
+          <div class="panel">
+            <label class="field-label">区分</label>
+            <div class="segmented-row">
+              <button id="tx-type-in" class="seg-btn seg-in">入庫</button>
+              <button id="tx-type-out" class="seg-btn seg-out active">出庫</button>
+            </div>
+
+            <label class="field-label mt-16" for="tx-qty">数量</label>
+            <div class="qty-row">
+              <button id="btn-qty-minus" class="qty-step-btn" aria-label="数量を減らす">-</button>
+              <input id="tx-qty" type="number" inputmode="numeric" min="1" value="1" />
+              <button id="btn-qty-plus" class="qty-step-btn" aria-label="数量を増やす">+</button>
+            </div>
+            <div class="chip-row mt-8">
+              <button class="chip" data-qty-add="1">+1</button>
+              <button class="chip" data-qty-add="5">+5</button>
+              <button class="chip" data-qty-add="10">+10</button>
+              <button class="chip" data-qty-add="50">+50</button>
+            </div>
+
+            <label class="field-label mt-16" for="tx-staff">担当者</label>
+            <select id="tx-staff" class="input-field"></select>
+
+            <label class="field-label mt-16" for="tx-note">備考</label>
+            <div class="search-input-wrap">
+              <input id="tx-note" type="text" placeholder="用途・理由を入力（例: ライン2保守用）" />
+              <button id="btn-tx-voice" class="inline-icon-btn" aria-label="音声入力">音声</button>
+            </div>
+            <div class="chip-row mt-8">
+              <button class="chip" data-note-preset="定期補充">定期補充</button>
+              <button class="chip" data-note-preset="発注分入荷">発注分入荷</button>
+              <button class="chip" data-note-preset="ライン保守用">ライン保守用</button>
+              <button class="chip" data-note-preset="装置交換用">装置交換用</button>
+            </div>
+
+            <div id="tx-preview" class="tx-preview mt-16"></div>
+            <button id="btn-tx-submit" class="btn-primary btn-block mt-16">登録確定</button>
+          </div>
+        </div>
+
+        <div id="tx-batch-panel" class="hidden">
+          <div class="panel">
+            <div class="panel-header">
+              <h2>連続スキャン一括登録</h2>
+              <button id="btn-batch-clear" class="text-link">すべてクリア</button>
+            </div>
+            <div class="segmented-row mb-12">
+              <button id="batch-type-in" class="seg-btn seg-in">一括 入庫</button>
+              <button id="batch-type-out" class="seg-btn seg-out active">一括 出庫</button>
+            </div>
+            <div id="tx-batch-list" class="card-list"></div>
+            <label class="field-label mt-16" for="batch-staff">担当者</label>
+            <select id="batch-staff" class="input-field"></select>
+            <label class="field-label mt-16" for="batch-note">共通備考</label>
+            <input id="batch-note" class="input-field" type="text" placeholder="例: 棚卸調整 / 一括出庫" />
+            <button id="btn-batch-submit" class="btn-primary btn-block mt-16">まとめて登録確定</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- (6) 新規部品登録・マスタ編集画面 -->
+      <section id="view-edit" class="view">
+        <form id="part-form" class="panel">
+          <h2 id="edit-form-title">新規部品登録</h2>
+
+          <label class="field-label mt-12" for="edit-code">識別コード（例: SK-A005）</label>
+          <div class="row-gap">
+            <input id="edit-code" class="input-field" type="text" placeholder="SK-A005" required />
+            <button type="button" id="btn-auto-code" class="btn-outline btn-sm">自動採番</button>
+          </div>
+
+          <label class="field-label mt-12" for="edit-name">品名</label>
+          <input id="edit-name" class="input-field" type="text" placeholder="例: 六角ボルト M8×25 (SUS)" required />
+
+          <label class="field-label mt-12" for="edit-zone">カテゴリ／ゾーン</label>
+          <select id="edit-zone" class="input-field">
+            <option value="A">A: 締結・金具類</option>
+            <option value="B">B: 軸受・駆動部品</option>
+            <option value="C">C: 電装・センサー類</option>
+            <option value="D">D: 樹脂・ゴム・シール類</option>
+            <option value="E">E: 配管・空圧・油圧部品</option>
+          </select>
+
+          <label class="field-label mt-12">棚番号（ゾーン・列・段を選択）</label>
+          <div class="grid-3">
+            <select id="edit-loc-zone" class="input-field">
+              <option value="A">A</option>
+              <option value="B">B</option>
+              <option value="C">C</option>
+              <option value="D">D</option>
+              <option value="E">E</option>
+            </select>
+            <select id="edit-loc-col" class="input-field">
+              <option value="01">01列</option>
+              <option value="02">02列</option>
+              <option value="03">03列</option>
+              <option value="04">04列</option>
+              <option value="05">05列</option>
+            </select>
+            <select id="edit-loc-row" class="input-field">
+              <option value="1">1段（重量物）</option>
+              <option value="2">2段（標準）</option>
+              <option value="3">3段（軽量）</option>
+              <option value="4">4段（軽量小物）</option>
+            </select>
+          </div>
+          <div class="helper-text">棚番号プレビュー: <strong id="edit-loc-preview">A-01-1</strong></div>
+
+          <div class="grid-2 mt-12">
+            <div>
+              <label class="field-label" for="edit-stock">現在庫数</label>
+              <input id="edit-stock" class="input-field" type="number" min="0" value="0" required />
+            </div>
+            <div>
+              <label class="field-label" for="edit-reorder">発注点</label>
+              <input id="edit-reorder" class="input-field" type="number" min="0" value="10" required />
+            </div>
+          </div>
+
+          <label class="field-label mt-12" for="edit-storage">保管区分（段数から自動推奨）</label>
+          <select id="edit-storage" class="input-field">
+            <option value="重量物・下段">重量物・下段</option>
+            <option value="標準">標準</option>
+            <option value="軽量">軽量</option>
+            <option value="軽量小物・上段">軽量小物・上段</option>
+          </select>
+
+          <label class="field-label mt-12" for="edit-note">備考（材質・仕様等）</label>
+          <input id="edit-note" class="input-field" type="text" placeholder="例: SUS304 100本箱管理" />
+
+          <div id="edit-error" class="form-error hidden"></div>
+          <button type="submit" class="btn-primary btn-block mt-16">保存する</button>
+        </form>
+      </section>
+
+      <!-- (7) 発注点アラート・入出庫履歴画面 -->
+      <section id="view-alerts" class="view">
+        <div class="tabs">
+          <button id="tab-alerts" class="tab-btn active">発注点アラート</button>
+          <button id="tab-logs" class="tab-btn">入出庫履歴</button>
+        </div>
+
+        <div id="panel-alerts" class="mt-12">
+          <div id="alerts-list" class="card-list"></div>
+        </div>
+
+        <div id="panel-logs" class="mt-12 hidden">
+          <div class="panel">
+            <div class="grid-2">
+              <input id="log-filter-code" class="input-field" type="text" placeholder="識別コード (例: SK-A001)" />
+              <select id="log-filter-type" class="input-field">
+                <option value="">区分: すべて</option>
+                <option value="入庫">入庫のみ</option>
+                <option value="出庫">出庫のみ</option>
+              </select>
+            </div>
+            <div class="grid-2 mt-8">
+              <input id="log-filter-date" class="input-field" type="date" />
+              <select id="log-filter-staff" class="input-field">
+                <option value="">担当者: すべて</option>
+              </select>
+            </div>
+          </div>
+          <div id="logs-list" class="card-list mt-12"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ボトムナビ -->
+    <nav class="bottom-nav">
+      <button class="nav-btn active" data-nav="home"><span>ホーム</span></button>
+      <button class="nav-btn" data-nav="search"><span>検索</span></button>
+      <button class="nav-btn" data-nav="scan"><span>スキャン</span></button>
+      <button class="nav-btn" data-nav="alerts"><span>履歴</span></button>
+    </nav>
+  </div>
+
+  <!-- 設定／同期モーダル -->
+  <div id="modal-settings" class="modal-backdrop hidden">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2>担当者・同期設定</h2>
+        <button class="icon-btn" data-close-modal="modal-settings">閉じる</button>
+      </div>
+      <label class="field-label" for="setting-staff">現在の担当者</label>
+      <select id="setting-staff" class="input-field"></select>
+
+      <label class="field-label mt-12" for="setting-gas-url">GAS WebアプリURL（未入力ならデモモード）</label>
+      <input id="setting-gas-url" class="input-field" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
+
+      <label class="field-label mt-12" for="setting-token">APIトークン（任意）</label>
+      <input id="setting-token" class="input-field" type="password" placeholder="未設定の場合は空欄" />
+
+      <div class="row-gap mt-16">
+        <button id="btn-save-settings" class="btn-primary flex-1">設定を保存して同期</button>
+      </div>
+
+      <hr class="divider" />
+      <div class="panel-header">
+        <h3>オフライン送信キュー（<span id="queue-count-text">0</span>件）</h3>
+        <button id="btn-retry-queue" class="text-link">今すぐ再送</button>
+      </div>
+      <div id="queue-list" class="queue-list"></div>
+
+      <hr class="divider" />
+      <button id="btn-reset-demo" class="btn-outline btn-block">デモデータを初期状態に戻す</button>
+    </div>
+  </div>
+
+  <!-- 汎用モーダル（手入力・未登録・棚ラベル・音声確認） -->
+  <div id="modal-dialog" class="modal-backdrop hidden">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 id="dialog-title">案内</h2>
+        <button class="icon-btn" data-close-modal="modal-dialog">閉じる</button>
+      </div>
+      <div id="dialog-body"></div>
+    </div>
+  </div>
+
+  <!-- トースト通知 -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
